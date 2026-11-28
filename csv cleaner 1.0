@@ -1,0 +1,97 @@
+import csv
+from pathlib import Path
+
+
+def checking_numbers_id(val: str) -> bool:
+    """Take a string input and check whether it is a number."""
+    cleaned = val.strip()
+    if not cleaned:
+        return False
+
+    try:
+        int(cleaned)
+        return True
+    except ValueError:
+        return False
+
+
+def checking_names(val: str) -> bool:
+    """Check whether the string is a name."""
+    cleaned = val.strip()
+    if not cleaned:
+        return False
+
+    has_letters = any(char.isalpha() for char in cleaned)
+    allowed = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ -'")
+
+    if not has_letters or not all(char in allowed for char in cleaned):
+        return False
+
+    return True
+
+
+def checking_emails(val: str) -> bool:
+    """Check whether the string is a valid email address."""
+    cleaned = val.strip()
+    if not cleaned:
+        return False
+
+    parts = cleaned.split("@")
+    if len(parts) != 2:
+        return False
+
+    local_part, domain_part = parts
+    if not local_part or not domain_part:
+        return False
+    if "." not in domain_part:
+        return False
+    if domain_part.startswith(".") or domain_part.endswith("."):
+        return False
+
+    return True
+
+
+def unverified(val: str) -> bool:
+    """Check whether a value does not fit any recognized category."""
+    cleaned = val.strip()
+    if not cleaned:
+        return True
+
+    if checking_numbers_id(cleaned) or checking_names(cleaned) or checking_emails(cleaned):
+        return False
+
+    return True
+
+
+bucket ={"numbers_id": [],"names": [], "emails": [], "unverified": []}
+
+
+with open(your_path, mode="r", encoding="utf-8", newline="") as f:
+    reader = csv.reader(f)
+    for row in reader:
+        for cell in row:
+            cleaned = cell.strip()
+
+            if not cleaned:
+                bucket["unverified"].append(cleaned)
+            elif checking_numbers_id(cleaned):
+                bucket["numbers_id"].append(cleaned)
+            elif checking_emails(cleaned):
+                bucket["Emails"].append(cleaned)
+            elif checking_names(cleaned):
+                bucket["Names"].append(cleaned)
+            else:
+                bucket["unverified"].append(cleaned)
+
+
+with open(output_path, mode="w" , encoding="utf-8" , newline="") as out_f:
+    writer = csv.writer(out_f)
+    writer.writerow(["category", "values"])
+    for category, values in bucket.items():
+        for items in values:
+            writer.writerow([category, items])
+
+
+
+
+
