@@ -65,7 +65,7 @@ def unverified(val: str) -> bool:
 
 bucket ={"numbers_id": [],"names": [], "emails": [], "unverified": []}
 
-
+your_path = Path("test_data.csv")
 with open(your_path, mode="r", encoding="utf-8", newline="") as f:
     reader = csv.reader(f)
     for row in reader:
@@ -77,13 +77,13 @@ with open(your_path, mode="r", encoding="utf-8", newline="") as f:
             elif checking_numbers_id(cleaned):
                 bucket["numbers_id"].append(cleaned)
             elif checking_emails(cleaned):
-                bucket["Emails"].append(cleaned)
+                bucket["emails"].append(cleaned)
             elif checking_names(cleaned):
-                bucket["Names"].append(cleaned)
+                bucket["names"].append(cleaned)
             else:
                 bucket["unverified"].append(cleaned)
 
-
+output_path = Path("output.csv")
 with open(output_path, mode="w" , encoding="utf-8" , newline="") as out_f:
     writer = csv.writer(out_f)
     writer.writerow(["category", "values"])
