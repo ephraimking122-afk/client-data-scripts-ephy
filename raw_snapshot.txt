@@ -1,0 +1,7 @@
+record_id,full_name,email_address,department,notes
+1042,Ada Lovelace,ada.lovelace@example.com,Engineering,Primary contact
+1043,Grace Hopper,grace.hopper@example.com,Systems,  1044  
+999,Alan Turing,alan.turing@invalid,Research,Missing dot in domain
+1045,Linus Torvalds,linus.torvalds@kernel.org,Kernel,Verified header match
+not_an_id,Katherine Johnson,katherine.johnson@nasa.example.org,Orbital,4096
+2048,Margaret Hamilton,margaret.hamilton@apollo.example.org,Flight,  margaret@apollo.example.org  

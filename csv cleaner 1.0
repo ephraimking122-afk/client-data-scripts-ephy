@@ -83,7 +83,7 @@ with open(your_path, mode="r", encoding="utf-8", newline="") as f:
             else:
                 bucket["unverified"].append(cleaned)
 
-output_path = Path("output.csv")
+output_path = Path("output1.csv")
 with open(output_path, mode="w" , encoding="utf-8" , newline="") as out_f:
     writer = csv.writer(out_f)
     writer.writerow(["category", "values"])

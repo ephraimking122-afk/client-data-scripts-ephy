@@ -1,0 +1,154 @@
+import csv
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+import requests
+
+
+def extract_visible_text(raw_text: str) -> str: #helps clean the visible text 
+    """Removes scripts, styles, SVGs, and noscript blocks, then extracts visible text."""
+    lowered = raw_text.lower()
+    if any(tag in lowered for tag in ("<html", "<div", "<td", "<svg", "<p", "<span")):
+        soup = BeautifulSoup(raw_text, "html.parser")
+        for tag in soup(["script", "style", "svg", "noscript"]):
+            tag.decompose()
+        return soup.get_text(" ", strip=True)
+    return raw_text
+
+
+def clean_token(val: str) -> str:
+    """Trims whitespace and stray brackets/punctuation around a token."""
+    return val.strip().strip("<>\"',;")
+
+
+def is_number_or_id(val: str) -> bool:
+    cleaned = clean_token(val)
+    if not cleaned:
+        return False
+    try:
+        int(cleaned)
+        return True
+    except ValueError:
+        return False
+
+
+def checking_emails(val: str) -> bool:
+    cleaned = clean_token(val)
+    if not cleaned:
+        return False
+
+    parts = cleaned.split("@")
+    if len(parts) != 2:
+        return False
+
+    local_part, domain_part = parts
+    if not local_part or not domain_part:
+        return False
+    if "." not in domain_part:
+        return False
+    if domain_part.startswith(".") or domain_part.endswith("."):
+        return False
+
+    return True
+
+
+def run_beta(
+    verify_target: str = "",
+    snapshot_name: str = "raw_snapshot.txt",
+    output_name: str = "categorized_output.csv",
+) -> None:
+    print("1: Web URL")
+    print("2: Local CSV File")
+    choice = input("Choose input (1 or 2): ").strip()
+
+    visible_text = ""
+    candidates: list[str] = []
+
+    if choice == "1":
+        url = input("Enter URL: ").strip()
+        try:
+            response = requests.get(url, timeout=15)
+            response.raise_for_status()
+            raw_text = response.text
+        except requests.RequestException as exc:
+            print(f"Could not retrieve URL: {exc}")
+            return
+
+        # Output #1: Save raw downloaded response
+        Path(snapshot_name).write_text(raw_text, encoding="utf-8")
+
+        visible_text = extract_visible_text(raw_text)
+        candidates = visible_text.split()
+
+    elif choice == "2":
+        raw_path = input("Enter CSV file path: ").strip().strip('"').strip("'")
+        csv_path = Path(raw_path)
+        try:
+            with open(csv_path, mode="r", encoding="utf-8", newline="") as f:
+                rows = list(csv.reader(f))
+        except (OSError, csv.Error) as exc:
+            print(f"Could not read CSV file: {exc}")
+            return
+
+        raw_text = "\n".join(",".join(row) for row in rows)
+        # Output #1: Save raw CSV snapshot
+        Path(snapshot_name).write_text(raw_text, encoding="utf-8")
+
+        visible_text = raw_text
+        candidates = [cell for row in rows for cell in row]
+
+    else:
+        print("Invalid choice.")
+        return
+
+    if not candidates:
+        print("No candidate items found.")
+        return
+
+    cleaned_target = verify_target.strip().lower()
+    proceed = True
+
+    if not cleaned_target:
+        print("Verification not found: no verification target inputted.")
+    else:
+        found_line = any(cleaned_target in line.lower() for line in visible_text.splitlines())
+        if found_line:
+            print(f"Verification found: '{verify_target.strip()}'.")
+        else:
+            print(f"Verification not found: '{verify_target.strip()}' was not found.")
+            go_on = input("Continue anyway? (y/n): ").strip().lower()
+            if go_on != "y":
+                print("Stopping cleanly.")
+                proceed = False
+
+    if proceed:
+        buckets: dict[str, list[str]] = {"id": [], "email": []}
+        for item in candidates:
+            cleaned = clean_token(item)
+            if not cleaned:
+                continue
+            if is_number_or_id(cleaned):
+                buckets["id"].append(cleaned)
+            elif checking_emails(cleaned):
+                buckets["email"].append(cleaned)
+
+        # Output #2: Save categorized output
+        output_path = Path(output_name)
+        with open(output_path, mode="w", encoding="utf-8", newline="") as out_f:
+            writer = csv.writer(out_f)
+            writer.writerow(["category", "value"])
+            for category, items in buckets.items():
+                for val in items:
+                    writer.writerow([category, val])
+
+        print("Done:", {k: len(v) for k, v in buckets.items()})
+
+
+if __name__ == "__main__":
+    # Switch snapshot_name and output_name between runs (e.g., url_* vs csv_*)
+    run_beta(
+        verify_target="",
+        snapshot_name="csv_raw_snapshot.txt",
+        output_name="csv_categorized_output.csv",
+    )
+    
